@@ -115,7 +115,7 @@ addEventListener('keydown', (e) => {
 const sndBtn = $('#soundBtn');
 const drawSnd = () => { sndBtn.setAttribute('aria-pressed', String(!sound.muted)); sndBtn.setAttribute('aria-label', sound.muted ? 'Sound off' : 'Sound on'); };
 sndBtn.addEventListener('click', () => {
-  sound.setMuted(!sound.muted); store.set('hh-muted', sound.muted); drawSnd();
+  sound.setMuted(!sound.muted); voice.setMuted(sound.muted); store.set('hh-muted', sound.muted); drawSnd();
   // a clip just fades; only the browser's fallback voice has to be stopped
   if (sound.muted && 'speechSynthesis' in window && speechSynthesis.speaking) voice.stop();
 });
@@ -201,7 +201,7 @@ function endStory(natural) {
   sound.settle();
   if (natural && innerWidth > 760) setTimeout(() => $('#briefIn').focus({ preventScroll: true }), 600);
 }
-$('#enter').addEventListener('click', () => { sound.setMuted(false); store.set('hh-muted', false); drawSnd(); playStory(); });
+$('#enter').addEventListener('click', () => { sound.setMuted(false); voice.firstUrl = STORY[0].voice; voice.prime(); voice.setMuted(false); store.set('hh-muted', false); drawSnd(); playStory(); });
 $('#skip').addEventListener('click', () => { if (!sound.muted) sound.start(); hideIntro(); gl?.setFinal(true); sound.settle(); });
 $('#stopStory').addEventListener('click', () => endStory(false));
 $('#introBtn').addEventListener('click', () => { closePanel(true); toggleExplore(false); stopTour(); $('#intro').classList.remove('gone'); body.classList.add('intro-on'); gl?.reset(); gl?.beat('gate'); });
@@ -227,3 +227,25 @@ const start = location.hash.slice(1);
 if (start && byId[start]) { hideIntro(); gl?.setFinal(true); setTimeout(() => openPanel(start), 200); }
 else if (seen.get() || !gl) { hideIntro(); gl?.setFinal(true); }
 else { body.classList.add('intro-on'); gl.reset(); gl.beat('gate'); }
+
+/* ?soundcheck: a small panel that shows what this device allows, for tracking down silent phones */
+if (new URLSearchParams(location.search).has('soundcheck')) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:fixed;inset:auto 12px 12px 12px;z-index:99;background:#111;color:#eee;border:1px solid #444;border-radius:12px;padding:14px;font:13px/1.5 system-ui;max-height:70vh;overflow:auto';
+  box.innerHTML = '<b>Sound check</b><div id="scLog" style="margin:8px 0;white-space:pre-wrap"></div><button id="scA" style="margin-right:8px;padding:10px 14px">1. Test tone (Web Audio)</button><button id="scB" style="padding:10px 14px">2. Voice clip (media player)</button>';
+  document.body.appendChild(box);
+  const log = (t) => { box.querySelector('#scLog').textContent += t + '\n'; };
+  log('Browser: ' + navigator.userAgent.replace(/^Mozilla\/5\.0 /, ''));
+  log('Sound button: ' + (sound.muted ? 'OFF (muted)' : 'on'));
+  box.querySelector('#scA').onclick = async () => {
+    try {
+      const C = window.AudioContext || window.webkitAudioContext, c = new C(); await c.resume();
+      const o = c.createOscillator(), g = c.createGain(); g.gain.value = 0.2; o.frequency.value = 660; o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 0.8);
+      log('Web Audio: ' + c.state + ', ' + c.sampleRate + ' Hz. Did you hear a beep?');
+    } catch (e) { log('Web Audio failed: ' + e.message); }
+  };
+  box.querySelector('#scB').onclick = () => {
+    const a = new Audio(STORY[0].voice);
+    a.play().then(() => log('Media player: playing "Hi, I’m Haris". Did you hear it?')).catch((e) => log('Media player blocked: ' + e.name + ' ' + e.message));
+  };
+}

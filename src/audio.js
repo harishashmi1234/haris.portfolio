@@ -150,36 +150,59 @@ export class Voice {
 
   stop() { this.stopFn?.(); this.stopFn = null; this.onLevel?.(0); }
 
+  // One shared <audio> element speaks every line. It is unlocked by the tap on "Step in", and plays
+  // through the phone's normal media output, which some Android phones keep even when Web Audio is silent.
+  // Web Audio only listens: the same clip runs silently into an analyser to drive the visuals.
+  prime() {
+    if (!this.el) { this.el = new Audio(); this.el.preload = 'auto'; this.el.setAttribute('playsinline', ''); }
+    const el = this.el; if (el.dataset.primed) return; el.dataset.primed = '1';
+    el.muted = true; el.src = this.firstUrl || ''; if (el.src) el.play().then(() => { el.pause(); el.muted = this.sound.muted; }).catch(() => { el.muted = this.sound.muted; });
+  }
+  setMuted(m) { if (this.el) this.el.muted = m; }
+
   // resolves when the line has finished
   async say(text, url) {
     this.stop();
     const words = text.split(/\s+/);
     const snd = this.sound;
-    if (snd.ctx && url) {
-      try {
-        const buf = await this.load(url);
+    if (url) {
+      this.prime();
+      const el = this.el;
+      el.muted = snd.muted; el.src = url; el.currentTime = 0;
+      const ok = await el.play().then(() => true).catch(() => false);
+      if (ok) {
+        // optional silent analysis for the visuals
+        let an = null, src = null, data = null;
+        if (snd.ctx && snd.ctx.state === 'running') {
+          try {
+            const buf = await Promise.race([this.load(url), new Promise((_, no) => setTimeout(no, 400))]);
+            const t = snd.ctx, z = t.createGain(); z.gain.value = 0; an = t.createAnalyser(); an.fftSize = 512; data = new Uint8Array(an.fftSize);
+            src = t.createBufferSource(); src.buffer = buf; src.connect(an); an.connect(z); z.connect(t.destination);
+            src.start(0, Math.min(el.currentTime, buf.duration - 0.01));
+          } catch { an = null; }
+        }
+        snd.duck(true);
         return await new Promise((done) => {
-          const t = snd.ctx, src = t.createBufferSource(), an = t.createAnalyser(), g = t.createGain();
-          src.buffer = buf; an.fftSize = 512; g.gain.value = 1.15;
-          src.connect(g); g.connect(an); g.connect(snd.vbus || t.destination);
-          snd.duck(true);
-          const data = new Uint8Array(an.fftSize), dur = buf.duration, t0 = t.currentTime;
-          // word timing: spread words over the clip by their length, leaving the padded tail silent
-          const weights = words.map((w) => 1.2 + w.replace(/[^\w’']/g, '').length), total = weights.reduce((a, b) => a + b, 0);
-          let acc = 0; const starts = weights.map((w) => { const s = (acc / total) * (dur - 0.35); acc += w; return s; });
-          let wi = 0, raf = 0, ended = false;
+          let wi = 0, raf = 0, ended = false, starts = null;
+          const timing = () => { const dur = isFinite(el.duration) && el.duration > 0 ? el.duration : words.length * 0.33;
+            const weights = words.map((w) => 1.2 + w.replace(/[^\w’']/g, '').length), total = weights.reduce((x, y) => x + y, 0);
+            let acc = 0; starts = weights.map((w) => { const s = (acc / total) * (dur - 0.35); acc += w; return s; }); };
           const tick = () => {
-            an.getByteTimeDomainData(data); let sum = 0; for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; }
-            this.onLevel?.(Math.min(1, Math.sqrt(sum / data.length) * 5));
-            const el = t.currentTime - t0; while (wi < starts.length && el >= starts[wi]) this.onWord?.(wi++);
+            if (!starts) timing();
+            let lv;
+            if (an) { an.getByteTimeDomainData(data); let sum = 0; for (let i = 0; i < data.length; i++) { const v = (data[i] - 128) / 128; sum += v * v; } lv = Math.sqrt(sum / data.length) * 5; }
+            else lv = el.paused ? 0 : 0.3 + Math.random() * 0.35;
+            this.onLevel?.(Math.min(1, lv));
+            while (wi < starts.length && el.currentTime >= starts[wi]) this.onWord?.(wi++);
             if (!ended) raf = requestAnimationFrame(tick);
           };
-          const finish = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); this.onLevel?.(0); snd.duck(false); this.stopFn = null; while (wi < words.length) this.onWord?.(wi++); done(); };
-          src.onended = finish;
-          this.stopFn = () => { try { src.stop(); } catch {} finish(); };
-          src.start(); tick();
+          const finish = () => { if (ended) return; ended = true; cancelAnimationFrame(raf); el.onended = el.onerror = null; try { src?.stop(); } catch {}
+            this.onLevel?.(0); snd.duck(false); this.stopFn = null; while (wi < words.length) this.onWord?.(wi++); done(); };
+          el.onended = el.onerror = finish;
+          this.stopFn = () => { el.pause(); finish(); };
+          tick();
         });
-      } catch { /* fall through to the browser voice */ }
+      }
     }
     return this.speak(text, words);
   }
@@ -192,7 +215,7 @@ export class Voice {
       const simulate = (ms) => { sim = setInterval(() => { this.onLevel?.(0.25 + Math.random() * 0.45); if (wi < words.length) this.onWord?.(wi++); else finish(); }, ms); };
       this.stopFn = () => { try { speechSynthesis.cancel(); } catch {} finish(); };
       const synth = 'speechSynthesis' in window ? speechSynthesis : null;
-      if (!synth || this.sound.muted || !this.sound.ctx) { simulate(330); return; }
+      if (!synth || this.sound.muted) { simulate(330); return; }
       const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; u.pitch = 0.9;
       const v = synth.getVoices().find((x) => /en[-_]GB/i.test(x.lang) && /male|george|ryan|daniel/i.test(x.name)) || synth.getVoices().find((x) => /^en/i.test(x.lang));
       if (v) u.voice = v;
