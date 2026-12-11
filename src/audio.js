@@ -113,9 +113,25 @@ export class Sound {
 
   duck(on) { this.ducked = on; this.ramp(this.bed?.gain, on ? 0.14 : this.settled ? 0.2 : 0.32, 0.6); }
   settle() { this.settled = true; this.ramp(this.bed?.gain, 0.2, 4); }
+  // Phones: wake the context on a real tap, and keep a silent <audio> playing so an iPhone on
+  // silent mode treats the site as media playback instead of muting Web Audio.
+  unlock() {
+    if (!this.ctx || this.muted) return;
+    if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
+    if (!this.keep) {
+      const n = 4000, b = new Uint8Array(44 + n), d = new DataView(b.buffer), s = (o, t) => [...t].forEach((c, i) => b[o + i] = c.charCodeAt(0));
+      s(0, 'RIFF'); d.setUint32(4, 36 + n, true); s(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+      d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); s(36, 'data'); d.setUint32(40, n, true); b.fill(128, 44);
+      this.keep = new Audio(URL.createObjectURL(new Blob([b], { type: 'audio/wav' }))); this.keep.loop = true; this.keep.setAttribute('playsinline', '');
+    }
+    if (this.keep.paused) this.keep.play().catch(() => {});
+  }
+
   setMuted(m) {
     this.muted = m;
-    if (!m) this.start(); // creates the context on first use, resumes it if the browser suspended it
+    if (!m) { this.start(); this.unlock(); } // creates the context on first use, resumes it if the browser suspended it
+    else this.keep?.pause();
     this.ramp(this.master?.gain, m ? 0 : this.level, 0.5); this.ramp(this.vbus?.gain, m ? 0 : 1, 0.25);
   }
   ramp(p, v, d) { if (!p || !this.ctx) return; const n = this.ctx.currentTime; p.cancelScheduledValues(n); p.setValueAtTime(p.value, n); p.linearRampToValueAtTime(v, n + d); }

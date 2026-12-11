@@ -120,7 +120,11 @@ sndBtn.addEventListener('click', () => {
   if (sound.muted && 'speechSynthesis' in window && speechSynthesis.speaking) voice.stop();
 });
 drawSnd();
-addEventListener('pointerdown', () => { if (!sound.muted) sound.start(); }, { once: true });
+// start on the first real gesture; phones only count a tap's end (touchend / click), not pointerdown
+const wake = () => { if (sound.muted) return; sound.start(); sound.unlock(); };
+['pointerdown', 'touchend', 'click', 'keydown'].forEach((ev) => addEventListener(ev, wake, { passive: true }));
+// phones suspend audio when the tab is hidden; wake it on return (the next tap also does)
+document.addEventListener('visibilitychange', () => { if (!document.hidden) sound.unlock(); });
 
 /* tour */
 let tourT = 0, tourI = 0;
@@ -169,7 +173,7 @@ voice.onLevel = (x) => gl?.setLevel(x);
 
 /* ── the story ─────────────────────────────────────────────────── */
 let storyRun = 0;
-function hideIntro() { $('#intro').classList.add('gone'); body.classList.remove('intro-on'); store.set('hh-intro', 1); }
+function hideIntro() { $('#intro').classList.add('gone'); body.classList.remove('intro-on'); seen.set(); }
 
 async function playStory() {
   const run = ++storyRun;
@@ -215,8 +219,11 @@ if (!gl) {
   hideIntro(); explore.hidden = false; $('#dock').style.display = 'none';
 }
 
-/* start: deep link, returning visitor, or the intro gate */
+/* start: deep link, back from another page this visit, or the intro gate */
+// the intro is remembered only for this visit (tab), so opening the link again shows it again
+const seen = { get: () => { try { return sessionStorage.getItem('hh-intro') === '1'; } catch { return false; } }, set: () => { try { sessionStorage.setItem('hh-intro', '1'); } catch {} } };
+try { localStorage.removeItem('hh-intro'); } catch {}
 const start = location.hash.slice(1);
 if (start && byId[start]) { hideIntro(); gl?.setFinal(true); setTimeout(() => openPanel(start), 200); }
-else if (store.get('hh-intro', 0) || !gl) { hideIntro(); gl?.setFinal(true); }
+else if (seen.get() || !gl) { hideIntro(); gl?.setFinal(true); }
 else { body.classList.add('intro-on'); gl.reset(); gl.beat('gate'); }
