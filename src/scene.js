@@ -404,8 +404,9 @@ export function initGL(o) {
   }
 
   /* you */
-  const youPos = V3(...(tall() ? [-3.2, -9, 5] : [-10.5, -6.5, 7]));
-  const you = new THREE.Sprite(new THREE.SpriteMaterial({ map: blueGlow, ...additive, opacity: 0 })); you.position.copy(youPos); you.scale.setScalar(2.6); scene.add(you);
+  // you: a smaller blue light in open space beside “Start a project”, not on top of it
+  const youPos = V3(...(tall() ? [3.6, -11.8, 1] : [-6.6, -6.9, 0]));
+  const you = new THREE.Sprite(new THREE.SpriteMaterial({ map: blueGlow, ...additive, opacity: 0 })); you.position.copy(youPos); you.scale.setScalar(2); scene.add(you);
   const youArc = makeArc(youPos, core, 0x6f86ff, 0.3, 0.07, 0.36);
   const youLbl = document.createElement('span'); youLbl.className = 'lbl you'; youLbl.textContent = 'You'; labels.appendChild(youLbl);
   const youV = { on: 0, to: 0, flash: 0 };
@@ -424,7 +425,7 @@ export function initGL(o) {
 
   /* camera */
   const homeDist = () => { const a = innerWidth / innerHeight; return a < 0.8 ? 40 : a < 1.2 ? 30 : 27; };
-  const homeTarget = () => V3(0, tall() ? -1.6 : 0, 0);
+  const homeTarget = () => V3(0, tall() ? -2.2 : 0, 0);
   const homePos = () => V3(0, 3, homeDist()).add(homeTarget());
   let anim = null;
   const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -556,9 +557,12 @@ export function initGL(o) {
     bloom.resolution.set(w * (small ? 0.5 : 1), h * (small ? 0.5 : 1));
     camera.aspect = w / h; camera.updateProjectionMatrix();
     uScale.value = (h * DPR * 0.5) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    uPx.value = h * DPR * 0.032; uLight.value = h * DPR * 0.45; sparkU.uPx = { value: h * DPR * 0.24 }; sparkMat.uniforms.uPx = sparkU.uPx; post.uniforms.uAspect.value = w / h;
+    const L = Math.min(h, w * 1.6); // light size follows the shorter side, so phones and desktops glow alike
+    uPx.value = L * DPR * 0.032; uLight.value = L * DPR * 0.45; sparkU.uPx = { value: L * DPR * 0.24 }; sparkMat.uniforms.uPx = sparkU.uPx; post.uniforms.uAspect.value = w / h;
   }
   addEventListener('resize', resize); resize();
+  // half-resolution bloom on phones spreads wider, so it runs a little softer there
+  const bloomK = small ? 0.78 : 1; post.uniforms.uGrain.value = small ? 0.55 : 1;
   camera.position.copy(homePos());
 
   let level = 0, levelTo = 0, pulse = 0;
@@ -586,7 +590,7 @@ export function initGL(o) {
     controls.update();
     level += (levelTo - level) * 0.25; pulse *= 0.9; uLevel.value = level; faceU.uPulse.value = pulse;
     const kk = Math.min(1, dt * 2);
-    bloom.strength += (vals.bloom + level * 0.2 - bloom.strength) * kk; bloom.radius += (vals.radius - bloom.radius) * kk; bloom.threshold += (vals.thresh - bloom.threshold) * kk;
+    bloom.strength += ((vals.bloom + level * 0.2) * bloomK - bloom.strength) * kk; bloom.radius += (vals.radius - bloom.radius) * kk; bloom.threshold += (vals.thresh - bloom.threshold) * kk;
     // the gate: fade in, the click's flare, the swarm forming, the spark travelling into the face
     gateV.fade = Math.min(1, gateV.fade + dt * 0.35);
     if (gateV.formAt) gateV.form = Math.min(1, (now - gateV.formAt) / gateV.formDur);
@@ -610,7 +614,7 @@ export function initGL(o) {
     for (const a of arcs) a.u.uReveal.value += ((a.to ? 1.05 : 0) - a.u.uReveal.value) * (a.to ? 0.025 : 0.08);
     for (const s of sparks) { s.on += (s.to - s.on) * 0.07; s.s.material.opacity = s.on * (0.75 + 0.25 * Math.sin(t * 3 + s.p.x)); s.s.scale.setScalar(0.001 + s.on * Math.min(0.9, camera.position.distanceTo(s.p) * 0.12) * (1 + level * 0.4)); }
     youV.on += (youV.to - youV.on) * 0.04; youV.flash *= 0.95;
-    you.material.opacity = 0.95 * youV.on; you.scale.setScalar(2.6 * (1 + youV.flash * 0.8));
+    you.material.opacity = 0.88 * youV.on; you.scale.setScalar(2 * (1 + youV.flash * 0.8));
     galV.on += (galV.to - galV.on) * 0.03; for (const [m, max] of galMats) m.opacity = max * galV.on;
     const story = isStory(), current = getCurrent();
     for (const n of NODES) {
@@ -622,7 +626,7 @@ export function initGL(o) {
       n.shape.scale.setScalar(Math.max(0.0001, n.lit * (on ? 1.2 : 1) * (1 + n.flash * 0.25)));
       n.sat.children.forEach((c) => { if (c.isSprite) c.material.opacity = 0.6 * n.lit; }); n.sl.material.opacity = 0.16 * n.lit;
       n.lbl.classList.toggle('on', on); n.lbl.classList.toggle('pill', on && (story || !!current));
-      place(n.lbl, n.grp.position, innerWidth < 760 ? 26 : 34, 46, n.big && !tall(), story ? (n.id === focus ? n.lit : 0) : n.lit);
+      place(n.lbl, n.grp.position, innerWidth < 760 ? 26 : 34, n.big && tall() ? 30 : 46, n.big, story ? (n.id === focus ? n.lit : 0) : n.lit);
     }
     youLbl.classList.toggle('pill', story);
     place(youLbl, youPos, 26, 0, false, youV.on);

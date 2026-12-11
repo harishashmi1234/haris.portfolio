@@ -1,4 +1,4 @@
-import { SITE, SERVICES, WORK, PROJECTS, PROCESS, STORY, VOICE_CREDIT } from './data.js';
+import { SITE, SERVICES, WORK, PROJECTS, PROCESS, STORY } from './data.js';
 import { contactRow } from './contact.js';
 import { fitThumbs } from './fit.js';
 import { Sound, Voice } from './audio.js';
@@ -26,7 +26,7 @@ const NODES = [
   { id: 'contact', title: 'Start a project', shape: 'tetra', pos: [-0.8, -7, -3.5] },
 ];
 const TALL = { work: [2.6, 10, -2], social: [-3, 7.6, -1], video: [3, 5.2, 1], process: [-3.4, 2.8, -2], me: [0, 0, 0],
-  logos: [3.2, -2.8, -2], corporate: [-3, -5.2, 1], web: [3, -7.6, -1], contact: [-2.6, -10, -2] };
+  logos: [3.4, -4, -2], corporate: [-3, -6.2, 1], web: [3, -8.4, -1], contact: [-2.6, -10.6, -2] };
 const tall = () => innerWidth / innerHeight < 0.8;
 if (tall()) for (const n of NODES) if (TALL[n.id]) n.pos = TALL[n.id];
 const byId = Object.fromEntries(NODES.map((n) => [n.id, n]));
@@ -79,7 +79,6 @@ function drawProgress() {
   document.querySelectorAll('.lbl[data-node]').forEach((l) => l.classList.toggle('seen', visited.has(l.dataset.node)));
 }
 buildTree(); drawProgress();
-$('#credit').textContent = VOICE_CREDIT;
 
 /* ── UI state ──────────────────────────────────────────────────── */
 const body = document.body, panel = $('#panel'), explore = $('#explore');

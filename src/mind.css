@@ -58,8 +58,6 @@ body.panel-on .lbl.you{opacity:0!important}
 @keyframes phrase{0%{opacity:0;filter:blur(4px)}}
 .skipstory{position:fixed;right:clamp(16px,3vw,32px);bottom:calc(24px + var(--sb));z-index:21;background:none;border:0;color:var(--ink2);font:500 14px var(--body);min-height:44px;padding:0 6px;opacity:0;pointer-events:none;transition:opacity .4s}
 body.story-on .skipstory{opacity:1;pointer-events:auto}.skipstory:hover{color:#fff}
-.credit{position:fixed;left:clamp(16px,3vw,32px);bottom:calc(10px + var(--sb));z-index:5;margin:0;font-size:11px;color:#55585e;pointer-events:none}
-body.story-on .credit,body.intro-on .credit{color:#6f747b}
 .snd{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;color:var(--ink2);padding:0}
 .snd svg{width:22px;height:22px}.snd:hover{color:#fff}
 .snd[aria-pressed=true] .x,.snd[aria-pressed=false] .w{display:none}

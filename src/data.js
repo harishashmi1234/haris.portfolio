@@ -513,7 +513,7 @@ export const PROCESS = [
 export const STORY = [
   { text: 'Hi. I’m Haris.', voice: 'voice/01.mp3', beat: 'face' },
   { text: 'Before you tell me what you need… let me show you how I think.', voice: 'voice/02.mp3', beat: 'think' },
-  { text: 'For years, I’ve been the extra pair of hands behind agencies and brand teams… turning their briefs into creative solutions.', voice: 'voice/03.mp3', beat: 'brain' },
+  { text: 'For years, I’ve been the pair of hands behind agencies and brand teams… turning their briefs into creative solutions.', voice: 'voice/03.mp3', beat: 'brain' },
   { text: 'Every brand… every brief I couldn’t stop thinking about… left a spark.', voice: 'voice/04.mp3', beat: 'sparks' },
   { text: 'And slowly, the sparks began to connect.', voice: 'voice/05.mp3', beat: 'connect' },
   { text: 'This is my studio.', voice: 'voice/06.mp3', beat: 'mind' },
@@ -530,5 +530,4 @@ export const STORY = [
 ];
 
 // Voice credit (required by the voice's CC BY-SA 4.0 licence while the generated voice is used)
-export const VOICE_CREDIT = 'Voice: Piper “Northern English Male” (CC BY-SA 4.0)';
 
