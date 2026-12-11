@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Haris Hashmi — Step into the studio</title>
+<meta name="claude:search" content="Home page of a creative designer and video editor's portfolio, built as a 3D space of glowing stars you can fly through. Each star is a service, the work or the process; tap one to read it, take a guided tour, or type a brief. Dark night sky with wireframe shapes, like an interactive constellation or mind map.">
+<meta name="description" content="Haris Hashmi, graphic designer and video editor in Mumbai: campaigns, identities, event branding and films for brands, agencies and corporate teams.">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@400;500;600;700&family=Funnel+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/mind.css">
+</head>
+<body class="mind">
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div id="labels" aria-hidden="true"></div>
+
+  <header class="top">
+    <a class="logo" href="index.html" aria-label="Haris Hashmi, home">harishashmi<i></i></a>
+    <button class="tlink" id="exploreBtn" type="button" aria-expanded="false" aria-controls="explore">Explore</button>
+    <div class="progress" id="progress" aria-label="Stars visited"></div>
+    <div class="right">
+      <a class="tlink hide-s" href="work.html">Work</a>
+      <a class="tlink hide-s" href="case-studies.html">Case studies</a>
+      <button class="tlink" id="introBtn" type="button">Intro</button>
+      <button class="snd" id="soundBtn" type="button" aria-pressed="true" aria-label="Sound on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path class="w" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path class="x" d="m16.5 9.5 5 5m0-5-5 5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+    </div>
+  </header>
+
+  <!-- intro gate -->
+  <section class="intro" id="intro" aria-labelledby="introTitle">
+    <p class="eyebrow">Haris Hashmi, creative solutions</p>
+    <h1 id="introTitle">Step into my studio.</h1>
+    <p class="sub">A short story in my voice, about thirty seconds. Then tell me what you’re building.</p>
+    <button class="enter" id="enter" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5h3l4-3.5v12l-4-3.5H3z" fill="currentColor"/><path d="M13 7a4 4 0 0 1 0 6m2.5-8.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Step inside, sound on</button>
+    <button class="simple" id="skip" type="button">Skip the story</button>
+    <p class="fine">Best with headphones. The 3D studio works without sound too.</p>
+  </section>
+
+  <!-- story captions -->
+  <div class="story" id="story" hidden><p class="caption" id="caption" aria-live="polite"></p></div>
+  <button class="skipstory" id="stopStory" type="button">Skip intro</button>
+  <p class="credit" id="credit"></p>
+
+  <!-- node panel -->
+  <aside class="panel" id="panel" aria-live="polite" hidden>
+    <button class="back" id="back" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 4 6 10l6 6" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>Pull back</button>
+    <div id="panelBody"></div>
+  </aside>
+
+  <!-- explore list (also the no-WebGL fallback) -->
+  <nav class="explore" id="explore" aria-label="Everything in the studio" hidden>
+    <div class="exin">
+      <h2>Everything in my studio</h2>
+      <p class="muted" id="exNote">In order. Tap a light to read it, or fly to it.</p>
+      <button class="tour-link" id="tourLink" type="button">Show me around →</button>
+      <ol class="tree" id="tree"></ol>
+      <p class="exfoot"><a href="about.html">About Haris</a> · <a href="work.html">All work</a> · <a href="case-studies.html">Case studies</a> · <a href="contact.html">Start a project</a></p>
+    </div>
+  </nav>
+
+  <!-- bottom dock -->
+  <div class="dock" id="dock">
+    <button class="pill" id="tourBtn" type="button">Show me around</button>
+    <form class="brief" id="brief" autocomplete="off">
+      <label class="sr" for="briefIn">What do you need?</label>
+      <input id="briefIn" placeholder="A rebrand, a launch video, social content…" enterkeyhint="send">
+      <button class="go" type="submit" aria-label="Send"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11M11 5l5 5-5 5" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </form>
+    <p class="hint">Type what you need and I’ll take you there</p>
+  </div>
+
+  <noscript><style>.intro,.dock{display:none}.explore{display:block!important}</style></noscript>
+  <script type="module" src="/src/mind.js"></script>
+</body>
+</html>

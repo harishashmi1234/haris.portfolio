@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 295.21 80.63">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #fff;
+      }
+    </style>
+  </defs>
+  <rect class="cls-1" x="28.06" y="-6.56" width="12.57" height="93" transform="translate(33.11 -12.72) rotate(39.35)"/>
+  <rect class="cls-1" x="74.06" y="-5.81" width="12.57" height="93" transform="translate(44.02 -41.72) rotate(39.35)"/>
+  <rect class="cls-1" x="118.47" y="-6.56" width="12.57" height="93" transform="translate(53.62 -70.05) rotate(39.35)"/>
+  <rect class="cls-1" x="163.64" y="-6.59" width="12.57" height="93.28" transform="translate(63.93 -98.67) rotate(39.35)"/>
+  <rect class="cls-1" x="208.82" y="-6.58" width="12.57" height="93.2" transform="translate(74.15 -127.33) rotate(39.35)"/>
+  <rect class="cls-1" x="254.45" y="-6.33" width="12.57" height="93.42" transform="translate(84.73 -156.17) rotate(39.35)"/>
+</svg>

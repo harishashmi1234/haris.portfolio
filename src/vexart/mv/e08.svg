@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_1" data-name="Layer 1" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196.89 111.24">
+  <defs>
+    <style>
+      .cls-1 {
+        fill: #fff;
+      }
+
+      .cls-1, .cls-2, .cls-3 {
+        stroke: #fff;
+        stroke-miterlimit: 10;
+      }
+
+      .cls-1, .cls-3 {
+        stroke-width: 3px;
+      }
+
+      .cls-2 {
+        stroke-width: 4px;
+      }
+
+      .cls-2, .cls-3 {
+        fill: none;
+      }
+    </style>
+  </defs>
+  <circle class="cls-1" cx="6.32" cy="6.32" r="4.82"/>
+  <polyline class="cls-2" points="6.32 6.32 33.38 6.32 33.38 34.13 107.39 34.13 107.39 63.06 181.78 63.06 181.78 108.71"/>
+  <line class="cls-3" x1="166.67" y1="109.74" x2="196.89" y2="109.74"/>
+</svg>
