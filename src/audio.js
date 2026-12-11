@@ -4,7 +4,7 @@
 const SCALE = [440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66]; // A minor pentatonic, bright register
 
 export class Sound {
-  ctx = null; master = null; verb = null; bed = null; noise = null;
+  ctx = null; master = null; verb = null; bed = null; noise = null; vbus = null;
   muted = false; level = 0.8; plucks = 0; settled = false; ducked = false; dropT = 0;
 
   get available() { return 'AudioContext' in window || 'webkitAudioContext' in window; }
@@ -18,6 +18,8 @@ export class Sound {
     this.master.gain.linearRampToValueAtTime(this.muted ? 0 : this.level, now + 4);
     const comp = t.createDynamicsCompressor();
     this.master.connect(comp).connect(t.destination);
+    // the voice has its own bus, so the sound button fades it without stopping the story
+    this.vbus = t.createGain(); this.vbus.gain.value = this.muted ? 0 : 1; this.vbus.connect(t.destination);
 
     // white noise for whooshes and risers
     this.noise = t.createBuffer(1, t.sampleRate * 2, t.sampleRate);
@@ -111,7 +113,11 @@ export class Sound {
 
   duck(on) { this.ducked = on; this.ramp(this.bed?.gain, on ? 0.14 : this.settled ? 0.2 : 0.32, 0.6); }
   settle() { this.settled = true; this.ramp(this.bed?.gain, 0.2, 4); }
-  setMuted(m) { this.muted = m; if (!this.ctx && !m) this.start(); this.ramp(this.master?.gain, m ? 0 : this.level, 0.5); }
+  setMuted(m) {
+    this.muted = m;
+    if (!m) this.start(); // creates the context on first use, resumes it if the browser suspended it
+    this.ramp(this.master?.gain, m ? 0 : this.level, 0.5); this.ramp(this.vbus?.gain, m ? 0 : 1, 0.25);
+  }
   ramp(p, v, d) { if (!p || !this.ctx) return; const n = this.ctx.currentTime; p.cancelScheduledValues(n); p.setValueAtTime(p.value, n); p.linearRampToValueAtTime(v, n + d); }
 }
 
@@ -133,13 +139,13 @@ export class Voice {
     this.stop();
     const words = text.split(/\s+/);
     const snd = this.sound;
-    if (snd.ctx && !snd.muted && url) {
+    if (snd.ctx && url) {
       try {
         const buf = await this.load(url);
         return await new Promise((done) => {
           const t = snd.ctx, src = t.createBufferSource(), an = t.createAnalyser(), g = t.createGain();
           src.buffer = buf; an.fftSize = 512; g.gain.value = 1.15;
-          src.connect(g); g.connect(an); g.connect(t.destination);
+          src.connect(g); g.connect(an); g.connect(snd.vbus || t.destination);
           snd.duck(true);
           const data = new Uint8Array(an.fftSize), dur = buf.duration, t0 = t.currentTime;
           // word timing: spread words over the clip by their length, leaving the padded tail silent

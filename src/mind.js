@@ -115,7 +115,11 @@ addEventListener('keydown', (e) => {
 /* sound toggle; the ambient bed starts on the first gesture */
 const sndBtn = $('#soundBtn');
 const drawSnd = () => { sndBtn.setAttribute('aria-pressed', String(!sound.muted)); sndBtn.setAttribute('aria-label', sound.muted ? 'Sound off' : 'Sound on'); };
-sndBtn.addEventListener('click', () => { sound.setMuted(!sound.muted); store.set('hh-muted', sound.muted); if (sound.muted) voice.stop(); drawSnd(); });
+sndBtn.addEventListener('click', () => {
+  sound.setMuted(!sound.muted); store.set('hh-muted', sound.muted); drawSnd();
+  // a clip just fades; only the browser's fallback voice has to be stopped
+  if (sound.muted && 'speechSynthesis' in window && speechSynthesis.speaking) voice.stop();
+});
 drawSnd();
 addEventListener('pointerdown', () => { if (!sound.muted) sound.start(); }, { once: true });
 
@@ -194,7 +198,7 @@ function endStory(natural) {
   sound.settle();
   if (natural && innerWidth > 760) setTimeout(() => $('#briefIn').focus({ preventScroll: true }), 600);
 }
-$('#enter').addEventListener('click', () => { sound.muted = false; store.set('hh-muted', false); drawSnd(); sound.start(); playStory(); });
+$('#enter').addEventListener('click', () => { sound.setMuted(false); store.set('hh-muted', false); drawSnd(); playStory(); });
 $('#skip').addEventListener('click', () => { if (!sound.muted) sound.start(); hideIntro(); gl?.setFinal(true); sound.settle(); });
 $('#stopStory').addEventListener('click', () => endStory(false));
 $('#introBtn').addEventListener('click', () => { closePanel(true); toggleExplore(false); stopTour(); $('#intro').classList.remove('gone'); body.classList.add('intro-on'); gl?.reset(); gl?.beat('gate'); });
